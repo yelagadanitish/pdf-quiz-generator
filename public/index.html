@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>PDF Quiz Generator</title>
+</head>
+<body>
+
+<h2>PDF Quiz Generator</h2>
+
+<input type="file" id="pdfFile" />
+<button onclick="uploadPDF()">Generate Quiz</button>
+<button onclick="loadHistory()">View Old Quizzes</button>
+
+<hr>
+
+<div id="output"></div>
+
+<script>
+async function uploadPDF() {
+  const file = document.getElementById("pdfFile").files[0];
+
+  if (!file) {
+    alert("Select a PDF");
+    return;
+  }
+
+  document.getElementById("output").innerText = "⏳ Generating quiz...";
+
+  const formData = new FormData();
+  formData.append("pdf", file);
+
+  const res = await fetch("/generate-quiz", {
+    method: "POST",
+    body: formData,
+  });
+
+  const data = await res.json();
+
+  if (data.error) {
+    document.getElementById("output").innerText = "❌ " + data.error;
+    return;
+  }
+
+  showAllQuestions(data.quiz);
+}
+
+// 🔥 SHOW ALL QUESTIONS AT ONCE
+function showAllQuestions(quiz) {
+  let html = "";
+
+  quiz.forEach((q, index) => {
+    html += `<div style="margin-bottom:20px;">
+      <h3>Q${index + 1}. ${q.question}</h3>`;
+
+    q.options.forEach(opt => {
+      html += `
+        <button onclick="checkAnswer(this, '${opt}', '${q.answer}')">
+          ${opt}
+        </button><br><br>
+      `;
+    });
+
+    html += `<p id="result-${index}"></p>`;
+    html += `</div><hr>`;
+  });
+
+  document.getElementById("output").innerHTML = html;
+}
+
+// 🔥 CHECK ANSWER (shows result instantly)
+function checkAnswer(btn, selected, correct) {
+  const parent = btn.parentElement;
+  const result = parent.querySelector("p");
+
+  if (selected === correct) {
+    result.innerHTML = "✅ Correct!";
+    result.style.color = "green";
+  } else {
+    result.innerHTML = `❌ Wrong! Correct answer: ${correct}`;
+    result.style.color = "red";
+  }
+}
+
+// 🔥 LOAD HISTORY
+async function loadHistory() {
+  const res = await fetch("/quiz-history");
+  const data = await res.json();
+
+  let html = "<h3>Previous Quizzes</h3>";
+
+  data.forEach((qset, i) => {
+    html += `<h4>Quiz ${i + 1}</h4>`;
+
+    qset.quiz.forEach(q => {
+      html += `<p><b>${q.question}</b></p>`;
+    });
+
+    html += "<hr>";
+  });
+
+  document.getElementById("output").innerHTML = html;
+}
+</script>
+
+</body>
+</html>
+
+
+
+
